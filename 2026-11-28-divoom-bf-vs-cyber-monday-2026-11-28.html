@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Divoom: buy now or wait for Cyber Monday?</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<style>
+:root{--paper:#f7f4ee;--card:#fff;--ink:#22201c;--muted:#5f5a52;--line:#e3ddd0;
+      --ok:#2f7d5b;--bad:#b5453a;--warn:#8a6110;--gold:#8a6110;--accent:#1a2744;--code:#efece4;
+      --th-bg:#e6ddc9;--th-ink:#1b1917;--th-line:#c3b6a0;--cell-line:#cbbfa9;--zebra:#f0e9da;
+      --fig:#fffdf8}
+/* The dark palette is only variables: every rule below reads them, so no base rule can
+   out-order it. Explicit dark rules here used to be overridden by the base table rules
+   further down the sheet, which painted cream rows under near-white text. */
+@media (prefers-color-scheme:dark){
+:root{--paper:#14151a;--card:#1b1d24;--ink:#e8e4da;--muted:#b0a99b;--line:#2e313a;
+      --ok:#5fbf92;--bad:#e07b6f;--warn:#d8a24f;--gold:#d4a853;--accent:#c9d3ee;--code:#22252c;
+      --th-bg:#2c313c;--th-ink:#f6f2e8;--th-line:#4a5162;--cell-line:#3c424f;--zebra:#20242c;
+      --fig:#191b22}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+     font:17px/1.68 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+     -webkit-text-size-adjust:100%}
+main{max-width:clamp(740px,92vw,1280px);margin:0 auto;padding:38px clamp(20px,2.6vw,44px) 88px}
+/* Wide screens use the screen. The frame grows with the window; prose and headings hold one
+   fixed reading measure (50rem) centred in it, so a table, a code block or a figure overhangs
+   equally on both sides instead of breaking the grid. The measure is
+   in rem, not ch: ch is relative to each element's own font size, which would put a 36px h1 and
+   a 17px paragraph on two different widths. Below ~804px the clamp bottom makes the frame the
+   viewport, so a phone keeps exactly the layout this template always had. */
+main>:is(h1,h2,h3,h4,p,ul,ol,blockquote,hr,footer,.kicker,.sub,.meta,.lede,.callout,.quote,.foot,.src,ol.steps){max-width:50rem;margin-left:auto;margin-right:auto}
+.hero{margin:0 0 30px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.hero img{width:100%;height:clamp(190px,42vw,340px);object-fit:cover;display:block;margin:0}
+.hero figcaption{font-size:12.5px;color:var(--muted);padding:8px 12px;background:var(--card)}
+h1{font:600 clamp(27px,5.4vw,36px)/1.2 "Iowan Old Style",Georgia,"Times New Roman",serif;
+    letter-spacing:-.01em;margin:0 0 .5em}
+h2{font:600 clamp(20px,3.6vw,25px)/1.25 "Iowan Old Style",Georgia,serif;margin:2em 0 .5em;
+    padding-bottom:.28em;border-bottom:1px solid var(--line)}
+h3{font-size:17px;font-weight:700;letter-spacing:.01em;margin:1.6em 0 .4em}
+p,li{color:var(--ink)}
+a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1.5px;
+   text-underline-offset:2px;font-weight:600}
+a[href^="http"]::after{content:" ↗";font-weight:400;font-size:.85em;color:var(--muted)}
+hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+blockquote{margin:1.3em 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);
+           border-left:3px solid var(--gold);border-radius:10px;color:var(--ink)}
+blockquote p:last-child{margin-bottom:0}
+code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.88em;background:var(--code);
+     border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+     overflow-x:auto}
+pre code{background:none;border:0;padding:0;font-size:13px;line-height:1.55}
+/* A table fills its wrapper, and the wrapper scrolls. Putting overflow on the table itself
+   (display:block) made the rounded border full width while the rows painted only as far as their
+   content — an empty band on the right of every wide table on a big screen. The renderer now wraps
+   every <table> in .tablewrap, so the table stays a real table (rows fill, cells wrap) and only a
+   table that genuinely cannot fit scrolls, inside its own box, never the page. */
+table{width:100%;border-collapse:collapse;margin:0;font-size:15px}
+.tablewrap{margin:1.3em 0;border:1px solid var(--line);border-radius:10px;overflow-x:auto;
+           -webkit-overflow-scrolling:touch}
+td,th{overflow-wrap:break-word}
+thead th{font:700 11px/1.4 ui-monospace,"SF Mono",Menlo,monospace;text-transform:uppercase;
+         letter-spacing:.08em;color:var(--th-ink);background:var(--th-bg);white-space:nowrap;
+         border-bottom:2px solid var(--th-line)}
+th,td{border-bottom:1px solid var(--cell-line);padding:10px 12px;text-align:left;vertical-align:top}
+tbody tr:nth-child(even){background:var(--zebra)}
+tbody tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600}
+td strong{font-weight:650}
+img{max-width:100%;height:auto;border-radius:10px}
+/* Diagrams and figures run wide: the figure is a card the width of the frame, its svg centred and
+   never wider than the card, its caption a rule below. The read tier asks every report for at
+   least one diagram, so this is the rule most documents lean on. */
+main>figure:not(.hero),.figure{margin:1.6em 0;padding:16px 18px;background:var(--fig);
+     border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+main>figure:not(.hero)>svg,.figure>svg,main>figure:not(.hero)>img,.figure>img{
+     display:block;margin:0 auto;max-width:100%;height:auto;border-radius:8px}
+main>figure:not(.hero) figcaption,.figure figcaption{margin-top:12px;padding-top:10px;
+     border-top:1px solid var(--line);font-size:12.5px;line-height:1.55;color:var(--muted)}
+svg{max-width:100%;height:auto}
+ul,ol{padding-left:1.3em} li{margin:.34em 0}
+/* Components — the classes an agent reaches for when a document needs a kicker, a callout, a
+   card, a results line or a small calculator. Every colour is a token, so they flip with the
+   paper and nothing here can drift off the two house looks. */
+.wrap{max-width:none}
+.kicker{font:700 11px/1.4 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.2em;
+        text-transform:uppercase;color:var(--gold);margin:0 0 14px}
+h1 em{font-style:normal;color:var(--gold)}
+.sub{color:var(--muted);font-size:17.5px;margin:.2em 0 0;max-width:62ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:12.5px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;
+      color:var(--muted);background:var(--card)}
+.chip.hot{border-color:var(--bad);color:var(--bad)}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.lede{font-size:18.5px;color:var(--ink)}
+.callout{margin:1.4em 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);
+         border-left:3px solid var(--gold);border-radius:10px}
+.callout.warn{border-left-color:var(--bad)} .callout.safe{border-left-color:var(--ok)}
+.callout p:last-child{margin-bottom:0}
+.quote{margin:1.4em 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);
+       border-left:3px solid var(--gold);border-radius:10px;font-size:15.5px}
+.quote .tag{display:block;font:700 10.5px/1.4 ui-monospace,"SF Mono",Menlo,monospace;
+            letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.quote q{font-style:italic}
+td.cl{font-family:ui-monospace,"SF Mono",Menlo,monospace;color:var(--gold);white-space:nowrap;
+      font-weight:600;font-size:13.5px}
+td .why{display:block;color:var(--muted);font-size:13.5px;margin-top:3px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:1.4em 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card .step{font:700 10.5px/1.4 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.14em;
+            text-transform:uppercase;color:var(--gold)}
+.card h4{margin:.5em 0 .3em;font-size:16px} .card p{margin:0;color:var(--muted);font-size:14px}
+.calc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin:1.5em 0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 16px;
+        margin:14px 0 6px}
+.f label{display:block;font:700 10.5px/1.4 ui-monospace,"SF Mono",Menlo,monospace;
+         letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.f input{width:100%;background:var(--paper);border:1px solid var(--line);color:var(--ink);
+         border-radius:8px;padding:9px 11px;font:inherit;font-variant-numeric:tabular-nums}
+.f input:focus{outline:none;border-color:var(--gold)}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.results{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
+.rline{display:flex;justify-content:space-between;gap:14px;padding:10px 0;
+       border-bottom:1px dashed var(--line);font-size:15px}
+.rline span:first-child{color:var(--muted)}
+.rline span:last-child{font-variant-numeric:tabular-nums;font-weight:650}
+.rline.total{border-bottom:0;border-top:2px solid var(--gold);margin-top:8px;padding-top:14px;
+             font-size:17px}
+.rline.total span:last-child{color:var(--gold);font-size:21px}
+.elect{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.elec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.elec.win{border-color:var(--gold)}
+ol.steps{list-style:none;padding-left:0;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 18px 42px;
+            border-left:1px solid var(--line);margin-left:12px}
+ol.steps>li:last-child{border-left-color:transparent}
+ol.steps>li::before{content:counter(s);position:absolute;left:-14px;top:-2px;width:27px;height:27px;
+                   border-radius:50%;background:var(--card);border:1px solid var(--gold);
+                   color:var(--gold);font-size:12.5px;font-weight:700;display:grid;place-items:center}
+ul.tight{margin:1em 0;padding-left:1.2em} ul.tight li::marker{color:var(--gold)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media (max-width:720px){.two,.elect{grid-template-columns:1fr}}
+footer{margin-top:46px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);
+       font-size:13.5px}
+.src{font-size:13.5px;color:var(--muted)}
+.foot{margin-top:54px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);
+      font-size:12.5px;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+@media (max-width:520px){th,td{padding:7px 8px;font-size:13.5px}
+  .tablewrap{margin-left:-6px;margin-right:-6px}
+  thead th{white-space:normal}
+  main>figure:not(.hero),.figure{padding:10px 11px;border-radius:12px}
+  main>figure:not(.hero) figcaption,.figure figcaption{font-size:12px}}
+@media print{body{background:#fff;color:#000}main{max-width:none;padding:0}}
+</style></head>
+<body><main>
+
+<h1 id="divoom-buy-today-or-wait-for-cyber-monday">Divoom: buy today or wait for Cyber Monday?</h1>
+<p><strong>Checked Saturday 28 November 2026, 20:55 SAST (10:55 PST)</strong> against Divoom's live campaign page and its campaign configuration.</p>
+<blockquote>
+<p><strong>Verdict: buy now — do not wait for Cyber Monday.</strong> Cyber Monday is not a second sale. It is the <strong>last day of the same four-day phase you are already in</strong>, at the same prices. What changes between today and Monday is <strong>stock</strong>, and the scarce models are already down to single digits. Local decision lane: <code>buy_now</code> <strong>0.93</strong>.</p>
+</blockquote>
+<h2 id="the-timeline--one-phase-not-two-events">The timeline — one phase, not two events</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode mermaid"><code class="sourceCode mermaid"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">timeline</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">title</span><span class="vs"> Divoom holiday campaign 2026 (all times converted to SAST)</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">Nov 12 - Nov 18 : </span><span class="vs">Pre-Deals — up to 50% off, early access to Black Friday prices</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">Nov 19 - Nov 26 : </span><span class="vs">Mystery Gift Days — surprise gift with selected orders</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">Nov 27 - Nov 30 : </span><span class="vs">Black Friday AND Cyber Monday — one phase, 25% off storewide, up to 58% on selected items</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">Dec 1 09</span><span class="er">:</span><span class="dt">59 : </span><span class="vs">Sale closes — every BF26 discount code expires</span></span></code></pre></div>
+<p>The page's own machine-readable campaign config gives the single window:</p>
+<ul>
+<li>starts <code>2026-11-12T00:00:00-08:00</code></li>
+<li><strong>ends <code>2026-11-30T23:59:59-08:00</code></strong> — that is <strong>Tuesday 1 December, 09:59 SAST</strong>, i.e. the moment Cyber Monday itself ends.</li>
+</ul>
+<h2 id="four-checks-that-say-same-sale-no-monday-drop">Four checks that say "same sale, no Monday drop"</h2>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>What was found</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A separate Cyber Monday page</td>
+<td><code>divoom.com/pages/cyber-monday-deals</code> → <strong>HTTP 404</strong></td>
+</tr>
+<tr>
+<td>A Cyber Monday collection</td>
+<td><code>divoom.com/collections/cyber-monday</code> → <strong>HTTP 404</strong></td>
+</tr>
+<tr>
+<td>The discount code set</td>
+<td>every code in the page is a <strong><code>BF26…</code> / <code>BFD…</code></strong> code (BF26FRAME, BF26GATE, BF26PIXOO64, BF26ASTRO, BFD55 …) — <strong>one 2026 Black Friday set for the whole window</strong>, no Cyber Monday code exists</td>
+</tr>
+<tr>
+<td>The member coupon</td>
+<td><strong>one spin per member for the entire event</strong>, claimable now — waiting adds no second spin or deeper tier</td>
+</tr>
+<tr>
+<td>Stage naming</td>
+<td>the phase itself is labelled <em>"Black Friday &amp; Cyber Monday, Nov 27 – 30"</em> with <strong>25% off storewide, up to 58%</strong> — the same two numbers on both days</td>
+</tr>
+</tbody>
+</table></div>
+<p>Independent pattern check: Divoom's own shipping guide states <em>"the Black Friday and Cyber Monday phase runs November 27–30"</em> (<a href="https://divoom.com/blogs/gift-guide/black-friday-cyber-monday-shipping-guide">shipping guide</a>), and prior-year promotions bundled them the same way ("Black Friday &amp; Cyber Monday, up to 50% off" as one window). Buyers have also complained on <a href="https://www.reddit.com/r/Divoom/comments/1gzp0w5/do_they_think_were_stupid/">r/Divoom</a> that Divoom's "biggest discounts of the year" banners re-use the previous sale's prices — the house style is a long single window, not a Monday surprise.</p>
+<h2 id="stock-is-the-thing-that-actually-moves-in-the-next-48-hours">Stock is the thing that actually moves in the next 48 hours</h2>
+<p>Live availability read off the deal cards at 20:55 SAST, <strong>day 2 of 4</strong>:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Left</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://divoom.com/products/pixoo-64">Pixoo 64 II</a> — Black</td>
+<td><strong>2</strong></td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/products/divoom-fairy-ok">Fairy-OK</a> — Green</td>
+<td><strong>4</strong></td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/pages/black-friday-cyber-monday-deals">Plante-9</a> — Pink</td>
+<td><strong>5</strong></td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/products/divoom-pro">Ditoo-Pro</a> — Blue</td>
+<td>12</td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/products/divoom-dipow-65w-multi-socket-fast-charger">Dipow 65W</a> — Firefighting Red</td>
+<td><strong>sold out</strong></td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/products/divoom-tiivoo-2-photo-album-lyrics-speaker">Tiivoo-2</a> — Tea / Pink / Green</td>
+<td>75 / 36 / 37</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="is-the-deal-itself-worth-it-live-zar-prices-vs-list-vs-local">Is the deal itself worth it? Live ZAR prices vs list vs local</h2>
+<p>Prices below are the live deal price on Divoom's international store in rands, against the same model's list price and against the South African retail price on Takealot.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Divoom list</th>
+<th>Live deal</th>
+<th>Cut</th>
+<th>Takealot (local)</th>
+<th>Read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://divoom.com/products/divoom-tiivoo-2-photo-album-lyrics-speaker">Tiivoo-2</a></td>
+<td>R 1 771</td>
+<td><strong>R 814</strong></td>
+<td>54%</td>
+<td>—</td>
+<td>deepest verified cut on the page</td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/products/divoom-pro">Ditoo-Pro</a></td>
+<td>R 1 718</td>
+<td><strong>R 1 151</strong></td>
+<td>33%</td>
+<td>—</td>
+<td>strong</td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/products/divoom-flowtoo-premium-bedside-speaker-smart-sleep-clock">FlowToo</a></td>
+<td>R 1 771</td>
+<td><strong>R 1 239</strong></td>
+<td>30%</td>
+<td>—</td>
+<td>strong</td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/products/minitoo">MiniToo</a></td>
+<td>R 1 240</td>
+<td><strong>R 885</strong></td>
+<td>29%</td>
+<td><a href="https://www.takealot.com/divoom-minitoo-1-77-pixel-display-retro-mini-pc-5w-speaker-6-hou/PLID101545304">R 999</a></td>
+<td>direct wins before import VAT, a wash after</td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/products/time-gate">Times Gate</a></td>
+<td>R 2 388</td>
+<td><strong>R 1 750</strong></td>
+<td>27%</td>
+<td><a href="https://www.takealot.com/divoom-times-gate-5-screen-pixel-display-wifi-synced-data-rgb-ba/PLID101756897">R 2 599</a></td>
+<td>direct wins clearly, even after VAT</td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/products/times-frame">Times Frame</a></td>
+<td>R 3 542</td>
+<td><strong>R 2 656</strong></td>
+<td>25%</td>
+<td><a href="https://www.takealot.com/divoom-times-frame-3d-floating-hd-display-64gb-storage-10-1-scre/PLID101544886">R 2 999</a></td>
+<td>local wins once SA VAT lands</td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/products/divoom-astrotoo-smart-pixel-art-desktop-speaker">AstroToo</a></td>
+<td>R 3 542</td>
+<td><strong>R 2 656</strong></td>
+<td>25%</td>
+<td>—</td>
+<td>storewide rate</td>
+</tr>
+<tr>
+<td><a href="https://divoom.com/products/pixoo-64">Pixoo 64 II</a></td>
+<td>R 2 657</td>
+<td><strong>R 2 019</strong></td>
+<td>24%</td>
+<td>—</td>
+<td>storewide rate, only 2 left</td>
+</tr>
+</tbody>
+</table></div>
+<p>The advertised "25% off storewide, up to 58%" is honest as a range: the storewide rate is 25%, and the deeper figures sit on individually discounted models. <strong>The discount is applied by code at checkout, not baked into the shelf price</strong> — the product feed still reports full price — so the final number must be confirmed in the cart.</p>
+<h2 id="two-cape-town-caveats-before-you-press-buy">Two Cape Town caveats before you press buy</h2>
+<ol type="1">
+<li><strong>Import VAT and duty are on top.</strong> Divoom ships non-US/EU orders from its China warehouse in <strong>7–15 working days</strong>, and its <a href="https://divoom.com/pages/about-import-duties">import duties page</a> states the store does not cover duties or taxes charged at the border. Budget roughly 15% VAT on the landed value — that is what flips Times Frame toward Takealot and leaves Times Gate clearly cheaper direct.</li>
+<li><strong>Warranty and returns differ by channel.</strong> Divoom gives 18 months and holiday returns to 15 January 2027 (<a href="https://divoom.com/policies/shipping-policy">shipping policy</a>); Takealot gives 30-day local returns and a 6-month limited warranty, but no customs and no waiting.</li>
+</ol>
+<h2 id="do-this">Do this</h2>
+<ol type="1">
+<li>Open the <a href="https://divoom.com/pages/black-friday-cyber-monday-deals">Black Friday &amp; Cyber Monday page</a> and <strong>claim the spin coupon now</strong> — it is one per member and expires with the sale.</li>
+<li>Put the wanted models in the gift selection to see which <strong>BF26</strong> code fires and what the cart total is (max 5 codes per order; the <code>BFD…</code> codes are spend-tier coupons, e.g. R 443 off at R 1 753).</li>
+<li>Compare that cart total <strong>+15% import VAT</strong> against the Takealot price above; buy on whichever side wins — but if your pick is Pixoo 64 II Black or Fairy-OK Green, buy today, because 2 and 4 units will not survive to Monday.</li>
+<li>Skip the wait entirely. The only scenario where Monday is better is a model that is full price today and enters the deal set on the last day — nothing on the page supports that happening.</li>
+</ol>
+<h2 id="decision-lane-local-d3-flash-mlx-logged">Decision lane (local d3-flash-mlx, logged)</h2>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Answer</th>
+<th>Route</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Timing pick: order now vs wait for 30 Nov (rules: 1 no worse price, 2 in stock and arrives in time, 3 least risk)</td>
+<td><strong>buy_now 0.93</strong> (wait 0.07), confidence 0.63</td>
+<td><code>local:d3-flash-mlx</code></td>
+</tr>
+<tr>
+<td>"Is a deeper discount on Cyber Monday likely than the live Black Friday price today?"</td>
+<td><strong>No — P(yes) 0.01</strong></td>
+<td><code>local:d3-flash-mlx</code></td>
+</tr>
+<tr>
+<td>"If the buyer waits until 30 Nov, is losing the wanted item to stock-out a real risk?"</td>
+<td><strong>Yes — P 0.85</strong></td>
+<td><code>local:d3-flash-mlx</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Rows appended to <code>AI-Drive/Agent-Output/splinter/gates.csv</code> on 2026-11-28.</p>
+<p class="foot">Maio Hub &middot; reading edition &middot; generated from the markdown record.</p>
+</main></body></html>
