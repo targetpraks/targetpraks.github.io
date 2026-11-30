@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Stack health — 2026-11-30 06:30 SAST</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<style>
+:root{--paper:#f7f4ee;--card:#fff;--ink:#22201c;--muted:#5f5a52;--line:#e3ddd0;
+      --ok:#2f7d5b;--bad:#b5453a;--warn:#8a6110;--gold:#8a6110;--accent:#1a2744;--code:#efece4;
+      --th-bg:#e6ddc9;--th-ink:#1b1917;--th-line:#c3b6a0;--cell-line:#cbbfa9;--zebra:#f0e9da;
+      --fig:#fffdf8}
+/* The dark palette is only variables: every rule below reads them, so no base rule can
+   out-order it. Explicit dark rules here used to be overridden by the base table rules
+   further down the sheet, which painted cream rows under near-white text. */
+@media (prefers-color-scheme:dark){
+:root{--paper:#14151a;--card:#1b1d24;--ink:#e8e4da;--muted:#b0a99b;--line:#2e313a;
+      --ok:#5fbf92;--bad:#e07b6f;--warn:#d8a24f;--gold:#d4a853;--accent:#c9d3ee;--code:#22252c;
+      --th-bg:#2c313c;--th-ink:#f6f2e8;--th-line:#4a5162;--cell-line:#3c424f;--zebra:#20242c;
+      --fig:#191b22}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+     font:17px/1.68 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+     -webkit-text-size-adjust:100%}
+main{max-width:clamp(740px,92vw,1280px);margin:0 auto;padding:38px clamp(20px,2.6vw,44px) 88px}
+/* Wide screens use the screen. The frame grows with the window; prose and headings hold one
+   fixed reading measure (50rem) centred in it, so a table, a code block or a figure overhangs
+   equally on both sides instead of breaking the grid. The measure is
+   in rem, not ch: ch is relative to each element's own font size, which would put a 36px h1 and
+   a 17px paragraph on two different widths. Below ~804px the clamp bottom makes the frame the
+   viewport, so a phone keeps exactly the layout this template always had. */
+main>:is(h1,h2,h3,h4,p,ul,ol,blockquote,hr,footer,.kicker,.sub,.meta,.lede,.callout,.quote,.foot,.src,ol.steps){max-width:50rem;margin-left:auto;margin-right:auto}
+.hero{margin:0 0 30px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.hero img{width:100%;height:clamp(190px,42vw,340px);object-fit:cover;display:block;margin:0}
+.hero figcaption{font-size:12.5px;color:var(--muted);padding:8px 12px;background:var(--card)}
+h1{font:600 clamp(27px,5.4vw,36px)/1.2 "Iowan Old Style",Georgia,"Times New Roman",serif;
+    letter-spacing:-.01em;margin:0 0 .5em}
+h2{font:600 clamp(20px,3.6vw,25px)/1.25 "Iowan Old Style",Georgia,serif;margin:2em 0 .5em;
+    padding-bottom:.28em;border-bottom:1px solid var(--line)}
+h3{font-size:17px;font-weight:700;letter-spacing:.01em;margin:1.6em 0 .4em}
+p,li{color:var(--ink)}
+a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1.5px;
+   text-underline-offset:2px;font-weight:600}
+a[href^="http"]::after{content:" ↗";font-weight:400;font-size:.85em;color:var(--muted)}
+hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+blockquote{margin:1.3em 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);
+           border-left:3px solid var(--gold);border-radius:10px;color:var(--ink)}
+blockquote p:last-child{margin-bottom:0}
+code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.88em;background:var(--code);
+     border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+     overflow-x:auto}
+pre code{background:none;border:0;padding:0;font-size:13px;line-height:1.55}
+/* A table fills its wrapper, and the wrapper scrolls. Putting overflow on the table itself
+   (display:block) made the rounded border full width while the rows painted only as far as their
+   content — an empty band on the right of every wide table on a big screen. The renderer now wraps
+   every <table> in .tablewrap, so the table stays a real table (rows fill, cells wrap) and only a
+   table that genuinely cannot fit scrolls, inside its own box, never the page. */
+table{width:100%;border-collapse:collapse;margin:0;font-size:15px}
+.tablewrap{margin:1.3em 0;border:1px solid var(--line);border-radius:10px;overflow-x:auto;
+           -webkit-overflow-scrolling:touch}
+td,th{overflow-wrap:break-word}
+thead th{font:700 11px/1.4 ui-monospace,"SF Mono",Menlo,monospace;text-transform:uppercase;
+         letter-spacing:.08em;color:var(--th-ink);background:var(--th-bg);white-space:nowrap;
+         border-bottom:2px solid var(--th-line)}
+th,td{border-bottom:1px solid var(--cell-line);padding:10px 12px;text-align:left;vertical-align:top}
+tbody tr:nth-child(even){background:var(--zebra)}
+tbody tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600}
+td strong{font-weight:650}
+img{max-width:100%;height:auto;border-radius:10px}
+/* Diagrams and figures run wide: the figure is a card the width of the frame, its svg centred and
+   never wider than the card, its caption a rule below. The read tier asks every report for at
+   least one diagram, so this is the rule most documents lean on. */
+main>figure:not(.hero),.figure{margin:1.6em 0;padding:16px 18px;background:var(--fig);
+     border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+main>figure:not(.hero)>svg,.figure>svg,main>figure:not(.hero)>img,.figure>img{
+     display:block;margin:0 auto;max-width:100%;height:auto;border-radius:8px}
+main>figure:not(.hero) figcaption,.figure figcaption{margin-top:12px;padding-top:10px;
+     border-top:1px solid var(--line);font-size:12.5px;line-height:1.55;color:var(--muted)}
+svg{max-width:100%;height:auto}
+/* A drawn diagram is a plate, not a panel: mermaid's own palette is light (#333 labels),
+   so the card behind it stays paper in the dark look — on #191b22 the labels vanish. */
+@media (prefers-color-scheme:dark){body main>figure.mmd{background:#fbf9f3;border-color:#cbbfa9}
+  body main>figure.mmd figcaption{color:#5f5a52;border-top-color:#ddd5c5}}
+ul,ol{padding-left:1.3em} li{margin:.34em 0}
+/* Components — the classes an agent reaches for when a document needs a kicker, a callout, a
+   card, a results line or a small calculator. Every colour is a token, so they flip with the
+   paper and nothing here can drift off the two house looks. */
+.wrap{max-width:none}
+.kicker{font:700 11px/1.4 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.2em;
+        text-transform:uppercase;color:var(--gold);margin:0 0 14px}
+h1 em{font-style:normal;color:var(--gold)}
+.sub{color:var(--muted);font-size:17.5px;margin:.2em 0 0;max-width:62ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:12.5px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;
+      color:var(--muted);background:var(--card)}
+.chip.hot{border-color:var(--bad);color:var(--bad)}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.lede{font-size:18.5px;color:var(--ink)}
+.callout{margin:1.4em 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);
+         border-left:3px solid var(--gold);border-radius:10px}
+.callout.warn{border-left-color:var(--bad)} .callout.safe{border-left-color:var(--ok)}
+.callout p:last-child{margin-bottom:0}
+.quote{margin:1.4em 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);
+       border-left:3px solid var(--gold);border-radius:10px;font-size:15.5px}
+.quote .tag{display:block;font:700 10.5px/1.4 ui-monospace,"SF Mono",Menlo,monospace;
+            letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.quote q{font-style:italic}
+td.cl{font-family:ui-monospace,"SF Mono",Menlo,monospace;color:var(--gold);white-space:nowrap;
+      font-weight:600;font-size:13.5px}
+td .why{display:block;color:var(--muted);font-size:13.5px;margin-top:3px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:1.4em 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card .step{font:700 10.5px/1.4 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.14em;
+            text-transform:uppercase;color:var(--gold)}
+.card h4{margin:.5em 0 .3em;font-size:16px} .card p{margin:0;color:var(--muted);font-size:14px}
+.calc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin:1.5em 0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 16px;
+        margin:14px 0 6px}
+.f label{display:block;font:700 10.5px/1.4 ui-monospace,"SF Mono",Menlo,monospace;
+         letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.f input{width:100%;background:var(--paper);border:1px solid var(--line);color:var(--ink);
+         border-radius:8px;padding:9px 11px;font:inherit;font-variant-numeric:tabular-nums}
+.f input:focus{outline:none;border-color:var(--gold)}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.results{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
+.rline{display:flex;justify-content:space-between;gap:14px;padding:10px 0;
+       border-bottom:1px dashed var(--line);font-size:15px}
+.rline span:first-child{color:var(--muted)}
+.rline span:last-child{font-variant-numeric:tabular-nums;font-weight:650}
+.rline.total{border-bottom:0;border-top:2px solid var(--gold);margin-top:8px;padding-top:14px;
+             font-size:17px}
+.rline.total span:last-child{color:var(--gold);font-size:21px}
+.elect{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.elec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.elec.win{border-color:var(--gold)}
+ol.steps{list-style:none;padding-left:0;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 18px 42px;
+            border-left:1px solid var(--line);margin-left:12px}
+ol.steps>li:last-child{border-left-color:transparent}
+ol.steps>li::before{content:counter(s);position:absolute;left:-14px;top:-2px;width:27px;height:27px;
+                   border-radius:50%;background:var(--card);border:1px solid var(--gold);
+                   color:var(--gold);font-size:12.5px;font-weight:700;display:grid;place-items:center}
+ul.tight{margin:1em 0;padding-left:1.2em} ul.tight li::marker{color:var(--gold)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media (max-width:720px){.two,.elect{grid-template-columns:1fr}}
+footer{margin-top:46px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);
+       font-size:13.5px}
+.src{font-size:13.5px;color:var(--muted)}
+.foot{margin-top:54px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);
+      font-size:12.5px;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+@media (max-width:520px){th,td{padding:7px 8px;font-size:13.5px}
+  .tablewrap{margin-left:-6px;margin-right:-6px}
+  thead th{white-space:normal}
+  main>figure:not(.hero),.figure{padding:10px 11px;border-radius:12px}
+  main>figure:not(.hero) figcaption,.figure figcaption{font-size:12px}}
+@media print{body{background:#fff;color:#000}main{max-width:none;padding:0}}
+</style></head>
+<body><main>
+
+<h1 id="stack-health--2026-11-30-0630-sast">Stack health — 2026-11-30 06:30 SAST</h1>
+<p>Scheduled 06:30 stack health check. <strong>Checked and reported only — nothing was restarted, changed or fixed.</strong> Night-time state is taken from the 03:35 night-check report (read, not re-run).</p>
+<h2 id="verdict">Verdict</h2>
+<p><strong>AMBER — 2 red, 3 amber, 4 green, 3 retired lanes.</strong></p>
+<p>Two things need a decision today:</p>
+<ol type="1">
+<li><strong>RED — the nightly backup has produced no Constellation dump for 5 of the last 6 nights</strong>, and the one it does try to dump is the <em>empty</em> dev database. Cause is a bug inside <code>backup.sh</code>'s own verifier, not the database (root cause with evidence below). The database that actually holds the data (77 staff / 2,920 scores / 88 consents) is not in the backup set at all.</li>
+<li><strong>RED — OpenKnowledge semantic search is enabled but not capable</strong>: 0 of 3,405 notes are embedded. The OK server itself is alive and Beast's OK MCP still reads lexically, but semantic retrieval is off. Night-check grades this lane green by construction, so it will never catch it (evidence below).</li>
+</ol>
+<p>Three of the lanes named in the run sheet <strong>no longer exist</strong>, because the systems they watched were decommissioned by Ricardo. They are reported as RETIRED, not as failures — details under "Retired lanes".</p>
+<h2 id="lanes">Lanes</h2>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Lane</th>
+<th>Status</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>decision_gates</td>
+<td>🟢 green</td>
+<td>daemon/inference/cli/mcp all true, model present, probe 0.886</td>
+</tr>
+<tr>
+<td>backup (03:30 script job)</td>
+<td>🔴 red</td>
+<td>exit 9; constellation lane produced no valid file; last good dump 2026-11-25</td>
+</tr>
+<tr>
+<td>openknowledge</td>
+<td>🔴 red</td>
+<td>ok=false; server_alive=true, broken_symlinks=0, semantic capable=false, embedded 0/3405</td>
+</tr>
+<tr>
+<td>night_check (03:35 report)</td>
+<td>🟠 amber</td>
+<td>verdict AMBER — 0 red / 3 amber / 1 info / 22 lanes; 4 Tier-A heals applied</td>
+</tr>
+<tr>
+<td>disks</td>
+<td>🟠 amber</td>
+<td>internal data volume 89% used (378 Gi of 460 Gi); Hiksemi 28%</td>
+</tr>
+<tr>
+<td>metamcp_running</td>
+<td>🟠 amber</td>
+<td>decommissioned 2026-11-09 but container started again 2026-11-25 06:56; 21 stdio orphans</td>
+</tr>
+<tr>
+<td>colima</td>
+<td>🟢 green</td>
+<td>ok=true, 26 containers, vm_free 1117 MB, disk 45%, 0 log bloat, failed=""</td>
+</tr>
+<tr>
+<td>google_workspace</td>
+<td>🟢 green</td>
+<td>ok=true, token valid, live Gmail getProfile, 30 profiles with token</td>
+</tr>
+<tr>
+<td>n8n (night-check amber)</td>
+<td>🟢 green now</td>
+<td>re-checked: <code>com.maio.n8n</code> loaded, <code>spawn scheduled</code>, 350 runs, last exit 0</td>
+</tr>
+<tr>
+<td>litellm_alias_probe</td>
+<td>⚪ retired</td>
+<td>script absent; LiteLLM decommissioned 2026-10-19</td>
+</tr>
+<tr>
+<td>litellm_fallback_alert</td>
+<td>⚪ retired</td>
+<td>script absent; equivalent live evidence 0.00% fallback (below)</td>
+</tr>
+<tr>
+<td>paperclip_health</td>
+<td>⚪ retired</td>
+<td>script absent; Paperclip decommissioned 2026-11-25</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="red_circle-red-1--constellation-backup-5-of-6-nights-discarded-and-the-wrong-database-is-dumped">🔴 RED 1 — Constellation backup: 5 of 6 nights discarded, and the wrong database is dumped</h2>
+<p><strong>The job fails.</strong> <code>com.maio.backup</code> last exit <strong>9</strong>. Log, verbatim:</p>
+<pre><code>[2026-11-30 03:30:05] backup start (v4)
+** constellation dump FAILED — /Volumes/Hiksemi 1TB/AI-Drive/Backups/constellation/2026-11-30.sql.gz.partial is 9138 bytes (floor 2048) or fails gzip -t — check constellation-dev-pg
+[2026-11-30 03:32:29] backups FAILED (2026-11-30) — constellation lane produced no valid file; every other lane completed</code></pre>
+<p>Every other lane completed. The Constellation lane failed on <strong>2026-11-24, 27, 28, 29 and 30</strong>; it succeeded only on <strong>2026-11-25</strong>. There is no Constellation dump at all for 26–30 November. Last artifact on disk: <code>2026-11-25.sql.gz</code> (5,647 bytes).</p>
+<p><strong>The dump is actually fine — the verifier throws it away.</strong> Reproduced read-only, exactly as <code>backup.sh</code> runs it:</p>
+<pre><code>USER=owner
+PIPE_EXIT=0
+bytes: 9138
+gzip -t: exit 0            (valid gzip)
+decompressed: 77472 bytes
+header grep matches: 2 × &quot;PostgreSQL database dump&quot;</code></pre>
+<p>Root cause, isolated:</p>
+<pre><code>$ zsh -c &#39;set -o pipefail; gzip -dc dump.gz | head -c 400000 | grep -q &quot;PostgreSQL database dump&quot;; echo $?&#39;
+141
+$ zsh -c &#39;gzip -dc dump.gz | head -c 400000 | grep -q &quot;PostgreSQL database dump&quot;; echo $?&#39;      # no pipefail
+0</code></pre>
+<p><code>backup.sh</code> runs under <code>set -euo pipefail</code> (line 9). In its structural check (line 86) <code>grep -q</code> exits as soon as it matches — it matches on line 2 of a 77 KB stream — which SIGPIPEs <code>head</code>/<code>gzip</code> and leaves the pipeline status <strong>141</strong>. Under <code>pipefail</code> that reads as failure, so a perfectly good dump is <code>rm -f</code>'d and the night is recorded as FAILED. The size floor and <code>gzip -t</code> both pass; only the header check kills it. This has been true every night since 2026-11-27.</p>
+<p><strong>And the dump target is the empty database.</strong> <code>backup.sh</code> dumps <code>constellation_dev</code> in <code>constellation-dev-pg</code>:</p>
+<pre><code>Staff=0  Score=0  Consent=0</code></pre>
+<p>The database with real content is <code>constellation_fixture_preview</code> in <code>constellation-preview-db-1</code>:</p>
+<pre><code>Staff=77  Score=2920  Consent=88      (29 tables)
+$ grep -n &#39;constellation_fixture_preview\|preview-db&#39; ~/.config/maio-stack/backup.sh
+NOT REFERENCED in backup.sh</code></pre>
+<p>So even with the verifier fixed, tonight's dump would protect an empty dev DB and nothing else. <strong>Severity today is contained by luck</strong> (the dumped DB is empty), but the moment real assessment data lands in <code>constellation_dev</code> — or the preview DB is treated as the live one — there is no recoverable copy.</p>
+<p><strong>Proposed fix (not applied):</strong></p>
+<ol type="1">
+<li>Replace the header check with something that cannot SIGPIPE, e.g. <code>gzip -dc "$CST_PARTIAL" | head -c 400000 | grep -c "PostgreSQL database dump" | grep -qv '^0$'</code>, or capture to a temp file first and <code>grep -q</code> that file. One line.</li>
+<li>Decide with Ricardo which database is the source of truth (<code>constellation_dev</code> vs <code>constellation_fixture_preview</code>) and add the real one to the dump set.</li>
+<li>Re-run one night and confirm a <code>.sql.gz</code> lands on the drive.</li>
+</ol>
+<h2 id="red_circle-red-2--openknowledge-semantic-search-enabled-but-not-capable-0-of-3405-notes-embedded">🔴 RED 2 — OpenKnowledge semantic search: enabled but not capable, 0 of 3,405 notes embedded</h2>
+<p><code>zsh ~/.config/maio-stack/tools/ok-health.sh</code> → <strong>exit 1</strong>. Output line, verbatim:</p>
+<pre><code>{&quot;ok&quot;:false,&quot;server_alive&quot;:true,&quot;port&quot;:&quot;64200&quot;,&quot;semantic_enabled&quot;:true,&quot;semantic_capable&quot;:false,&quot;embedded&quot;:0,&quot;total&quot;:3405,&quot;broken_symlinks&quot;:0}</code></pre>
+<p><strong>Which field failed: <code>semantic</code>.</strong> The other two conditions pass — <code>server_alive=true</code>, <code>broken_symlinks=0</code>.</p>
+<p>Raw state from the server (<code>ok status</code> says <code>server alive pid=74388 port=64200 started=2026-11-28T23:18:08.012Z</code>):</p>
+<pre><code>{&quot;enabled&quot;:true,&quot;keyPresent&quot;:false,&quot;keyStoreUnavailable&quot;:false,&quot;keyStoredInFile&quot;:false,&quot;keyNotRequired&quot;:true,&quot;keySource&quot;:null,&quot;keyHint&quot;:null,&quot;ready&quot;:false,&quot;capable&quot;:false,&quot;providerError&quot;:false,&quot;providerErrorReason&quot;:null,&quot;embedded&quot;:0,&quot;total&quot;:3405}</code></pre>
+<p><code>ready=false</code>, <code>embedded=0</code> of <code>total=3405</code>, and <code>providerError=false</code> — so this is not a rejected key or a crashing embedding provider, it is an index with no embeddings in it.</p>
+<p><strong>Why it matters:</strong> Beast's OpenKnowledge MCP tools depend on this server. Server + lexical search work, so vault reads and writes still function; semantic retrieval over the 3,405-note vault does not. Anything that expects "find me the note about X" to work by meaning rather than by keyword is degraded right now.</p>
+<p><strong>Why the night check will never flag it:</strong> <code>night-check.py</code> <code>check_openknowledge()</code> (line 284–306) returns <code>green</code> whenever the server process answers, and only <em>prints</em> <code>semantic: enabled=… capable=…</code> as text. That is why tonight's report reads <code>🟢 openknowledge | green | vault server alive semantic: enabled=True capable=False</code> — a green lane carrying a disabled capability. This lane needs to gate on <code>capable</code>, not just <code>alive</code>.</p>
+<p><strong>Proposed fix (not applied):</strong> in <code>night-check.py</code> §<code>check_openknowledge</code>, downgrade to amber when <code>capable=false</code>; then have Adrianna/Beast rebuild the vault's semantic index (<code>.ok/config.yml</code> carries no semantic/embedding block, so the embedding source needs a decision first — local vs API). Do not guess the key.</p>
+<h2 id="orange_circle-amber--metamcp-is-running-again-after-its-2026-11-09-decommission">🟠 AMBER — MetaMCP is running again after its 2026-11-09 decommission</h2>
+<p>Not a threshold breach (<code>colima-health.sh</code> only fails at 44 orphans; we are at 21), but it is a decommissioned service switched back on, which the run sheet asks me to report:</p>
+<pre><code>metamcp        Up 4 days (healthy)     Created 2026-11-18T04:46:37Z  Started 2026-11-25T06:56:48Z  restarts 0
+metamcp-pg     Up 4 days (healthy)
+orphaned server-filesystem children: 21      (reaper triggers at 44)</code></pre>
+<p>Removal archive exists: <code>~/.config/maio-stack/backups/metamcp-removal-20261109-2215</code>. The containers were started <strong>2026-11-25 06:56</strong>, i.e. after the decommission. VM free RAM fell from 1,543 MB at 03:35 to <strong>1,117 MB</strong> at 06:30 — still above the 800 MB floor, but this is the memory pattern that OOM-killed hindsight in past incidents.</p>
+<p><strong>Need from Ricardo:</strong> was MetaMCP deliberately restarted on 25 Nov (then it needs to go back into the roster as a live service), or was that a stray <code>docker start</code> (then it should be stopped and its restart policy pinned off)?</p>
+<h2 id="orange_circle-amber--internal-disk-at-89">🟠 AMBER — internal disk at 89%</h2>
+<pre><code>/dev/disk3s5  460Gi  378Gi  49Gi  89%  /System/Volumes/Data
+/dev/disk7s1  954Gi  265Gi 688Gi  28%  /Volumes/Hiksemi 1TB</code></pre>
+<p>Same as the night check's 88% — trend, not a cliff (49 Gi free). Hiksemi is comfortable at 28%.</p>
+<h2 id="retired-lanes--the-three-scripts-named-in-the-run-sheet-do-not-exist">Retired lanes — the three scripts named in the run sheet do not exist</h2>
+<p>Stated plainly rather than fabricated: <strong>I could not run these, and there is nothing to run.</strong></p>
+<pre><code>$ ls ~/.config/maio-stack/tools/ | grep -Ei &#39;litellm|paperclip|alias-probe|fallback-alert&#39;
+(no matches — only *.bak-*adrianna-*litellm-removal files and stale state files)
+$ zsh ~/.config/maio-stack/tools/litellm-alias-probe.sh
+zsh: can&#39;t open input file  (exit 127)
+$ zsh ~/.config/maio-stack/tools/litellm-fallback-alert.sh
+zsh: can&#39;t open input file  (exit 127)
+$ zsh ~/.config/maio-stack/tools/paperclip-health.sh
+zsh: can&#39;t open input file  (exit 127)</code></pre>
+<p><strong>LiteLLM — decommissioned 2026-10-19 (Ricardo).</strong> Archive: <code>AI-Drive/Agent-Output/adrianna/litellm-removal-2026-10-19/</code>. Nothing listening on <code>:4000</code>, no litellm container, no launchd job. The alias-probe therefore has no proxy to probe and no FAIL line exists to report — there are no role aliases any more; agents call providers directly. Leftovers still on disk: <code>.litellm-alias-state</code> (5 bytes, 17 Oct) and an empty <code>.litellm-probe-full-last</code> — harmless, removable.</p>
+<p><strong>LiteLLM fallback — same decommission; the measurement moved.</strong> The fallback concept is now the agent-usage ledger. Live, 24-hour window, run just now:</p>
+<pre><code>$ python3 ~/.config/maio-stack/tools/agent-usage-ledger.py --status
+{&quot;ok&quot;: true, &quot;requests_total&quot;: 263287, &quot;requests_24h&quot;: 2599, &quot;fallbacks_24h&quot;: 0,
+ &quot;fallback_rate_24h&quot;: 0.0, &quot;last_run_age_min&quot;: 8.4, &quot;homes_tracked&quot;: 35}</code></pre>
+<p><strong>F5 is clear: 0 fallbacks in 2,599 requests over 24 h (0.00%)</strong> — the cloud route is not degraded.</p>
+<p><strong>Paperclip — decommissioned 2026-11-25 (Ricardo).</strong> Archive: <code>AI-Drive/Agent-Output/adrianna/paperclip-qwenpaw-removal-2026-11-25/</code> (README, configs, db, home, plists, scripts, skills). Evidence it is gone: <code>launchctl print gui/501/ing.paperclip.paperclipai</code> → <em>Could not find service</em>; <code>launchctl print gui/501/com.maio.paperclip-briefing-collector</code> → <em>Could not find service</em>; no <code>paperclipai</code> CLI; no paperclip LaunchAgent in <code>~/Library/LaunchAgents</code>; <code>backup.sh</code> line 100 records the removal and deliberately keeps no dump block.</p>
+<p><strong>Recommendation:</strong> the 06:30 run sheet should drop these three lanes, or relabel them RETIRED, so future editions do not report three phantom failures every morning.</p>
+<h2 id="night-check-lane--0335-report-read-not-re-run">Night check lane — 03:35 report read, not re-run</h2>
+<p><code>AI-Drive/Agent-Output/courage/night-check-2026-11-30.md</code> and <code>.json</code> both present (03:35, 5,113 / 5,959 bytes).</p>
+<p><strong>Verdict line: <code>AMBER — 0 red / 3 amber / 1 info / 22 lanes</code>, 4 heals applied.</strong></p>
+<ul>
+<li><strong>RED lanes: none.</strong></li>
+<li><strong>AMBER lanes (3):</strong>
+<ul>
+<li><code>cua</code> — driver=True socket=True <strong>spacesd=False</strong> lume=True cli=True (driver and CLI alive, the spaces daemon is not; matches the known macOS 27.0.1 per-window AX/TCC breakage)</li>
+<li><code>launchd_sweep</code> — 86 com.maio jobs expected; missing/not-loaded: <code>com.maio.n8n</code>. Re-checked at 06:30: now loaded, <code>spawn scheduled</code>, 350 runs, last exit 0 — the heal stuck.</li>
+<li><code>disks</code> — internal 88% used; hiksemi 28%</li>
+</ul></li>
+<li><strong>INFO (1):</strong> <code>coolify</code> — not installed on this host by the 2026-10-03/04 stack decision; adoption kit ready.</li>
+<li><strong>Heals applied overnight (Tier-A only, reversible):</strong>
+<ol type="1">
+<li><code>OK kickstart (KeepAlive dead) → com.maio.hermes-dashboard</code></li>
+<li><code>OK kickstart (KeepAlive dead) → com.maio.mac-control-tunnel</code></li>
+<li><code>OK kickstart (KeepAlive dead) → com.maio.n8n-notifyd</code></li>
+<li><code>OK bootstrap → com.maio.n8n</code></li>
+</ol></li>
+<li><strong>Green overnight:</strong> connectivity, discord, telegram, openknowledge (see RED 2 — it graded alive-only), obsidian, plex, snappier, hiksemi_drive, colima, hermes_gateway (pid 66743), keep_awake, ram_guard, tailscale, backups (<strong>see below</strong>), decision_gates, gamma_mcp, kanban_scheduled, agent_ledger.</li>
+</ul>
+<p><strong>One correction to the night check:</strong> its <code>backups</code> lane reads <em>"green — all fresh: hindsight"</em>. That is true for hindsight only. The script job behind it (<code>com.maio.backup</code>) exited <strong>9</strong> last night and the Constellation lane has failed five nights running. The night check's backup lane does not read the backup job's exit status or the Constellation artifact, so the two lanes disagree and the RED above is the accurate one.</p>
+<p><strong>Also from the backup log — 26 November produced no backup at all</strong>, both attempts dying at start-up:</p>
+<pre><code>[2026-11-26 03:30:06] backup start (v4)
+/Users/ricardomaio/.config/maio-stack/secrets.env:1501: missing delimiter for &#39;u&#39; glob qualifier
+[2026-11-26 03:35:27] backup start (v4)
+/Users/ricardomaio/.config/maio-stack/secrets.env:1501: missing delimiter for &#39;u&#39; glob qualifier</code></pre>
+<p>No hindsight, no Constellation, no Home Assistant archive that night. It does not reproduce now (27–30 Nov runs get past that line), so the file was corrected — but that night is a hole in the backup history worth knowing.</p>
+<h2 id="evidence--verbatim-lane-output">Evidence — verbatim lane output</h2>
+<p><strong>Decision gates</strong> — <code>gate-health</code> (exit 0):</p>
+<pre><code>{&quot;daemon&quot;: true, &quot;inference&quot;: true, &quot;cli&quot;: true, &quot;mcp&quot;: true, &quot;model&quot;: &quot;d3-flash-mlx&quot;, &quot;model_present&quot;: true, &quot;probe_noul&quot;: 0.8861076961323466, &quot;cli_exit&quot;: 0, &quot;mcp_tools&quot;: [&quot;decide&quot;, &quot;ask&quot;]}</code></pre>
+<p><strong>OpenKnowledge</strong> — <code>ok-health.sh</code> (exit 1):</p>
+<pre><code>{&quot;ok&quot;:false,&quot;server_alive&quot;:true,&quot;port&quot;:&quot;64200&quot;,&quot;semantic_enabled&quot;:true,&quot;semantic_capable&quot;:false,&quot;embedded&quot;:0,&quot;total&quot;:3405,&quot;broken_symlinks&quot;:0}</code></pre>
+<p><strong>Colima / containers</strong> — <code>colima-health.sh</code> (exit 0):</p>
+<pre><code>{&quot;ok&quot;:true,&quot;colima&quot;:&quot;running&quot;,&quot;docker_ok&quot;:true,&quot;containers_running&quot;:26,&quot;vm_free_mb&quot;:1117,&quot;vm_disk_pct&quot;:45,&quot;metamcp_orphans&quot;:21,&quot;metamcp_connect_errors_30m&quot;:0,&quot;metamcp_connect_error_top&quot;:&quot;&quot;,&quot;metamcp_state&quot;:&quot;running&quot;,&quot;metamcp_health_ok&quot;:1,&quot;metamcp_startup_errors_30m&quot;:0,&quot;biggest_log_mb&quot;:26,&quot;biggest_log_dir&quot;:&quot;/var/lib/docker/containers/c95ded4c54eeaf26b2f950d288b9ac8066963e1a52db9be4108cfb819c4dbe73/&quot;,&quot;logs_over_500mb&quot;:0,&quot;failed&quot;:&quot;&quot;}</code></pre>
+<p>Note: <code>litellm_queue_full_24h</code> is hard-coded to 0 in the script ("LiteLLM decommissioned 2026-10-19") — treat that field as void, not as evidence of a quiet queue.</p>
+<p><strong>Google Workspace</strong> — <code>google-workspace-health.sh --json</code> (exit 0):</p>
+<pre><code>{&quot;ok&quot;: true, &quot;token&quot;: &quot;valid&quot;, &quot;refresh_ok&quot;: true, &quot;email&quot;: &quot;rickymaio@gmail.com&quot;, &quot;messages_total&quot;: 22690, &quot;scopes&quot;: 8, &quot;has_refresh_token&quot;: true, &quot;profiles_with_token&quot;: 30}</code></pre>
+<p><strong>Agent usage ledger</strong> — 24 h fallback rate (exit 0):</p>
+<pre><code>{&quot;ok&quot;: true, &quot;db_bytes&quot;: 92229632, &quot;last_run_age_min&quot;: 8.4, &quot;last_run_homes&quot;: 36, &quot;last_run_errors&quot;: [], &quot;requests_total&quot;: 263287, &quot;requests_24h&quot;: 2599, &quot;fallbacks_24h&quot;: 0, &quot;fallback_rate_24h&quot;: 0.0, &quot;newest_request_age_min&quot;: 14.0, &quot;homes_tracked&quot;: 35, &quot;usage_daily_rows&quot;: 3521}</code></pre>
+<h2 id="what-i-did-not-touch">What I did not touch</h2>
+<p>No restarts, no config edits, no file moves, no <code>docker start/stop</code>, no launchctl bootstrap/bootout, no index rebuild, no deletion of the stale <code>.litellm-*</code> state files. Diagnostics wrote only to <code>~/.hermes/profiles/courage/cache/scratch/</code>. The five items above are proposals for Ricardo.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li>Night check for the same date: <code>AI-Drive/Agent-Output/courage/night-check-2026-11-30.md</code></li>
+<li>Previous stack health editions: vault <code>AI-Space/2.Automations-Skills/Reports/</code></li>
+</ul>
+<p>— Courage 🐾 (06:30 stack health; check and report only, changed nothing)</p>
+<p class="foot">Maio Hub &middot; reading edition &middot; generated from the markdown record.</p>
+</main></body></html>
