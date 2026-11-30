@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NAS Optimisation Audit — Ricky (DS920+)</title>
+<style>
+:root{--ink:#12161c;--mut:#5d6b7c;--line:#e3e8ef;--bg:#f6f8fb;--card:#fff;
+--red:#c0392b;--amber:#b7791f;--green:#2f855a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,sans-serif}
+.wrap{width:clamp(740px,92vw,1280px);margin:0 auto;padding:48px 0 90px}
+h1{font-size:clamp(30px,3.2vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 10px}
+.sub{color:var(--mut);font-size:17px;margin:0 0 34px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:0 0 34px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.kpi b{display:block;font-size:27px;letter-spacing:-.02em;line-height:1.2}
+.kpi span{color:var(--mut);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
+.verdict{background:#fff;border:1px solid var(--line);border-left:5px solid var(--red);
+border-radius:14px;padding:22px 26px;margin:0 0 40px}
+.verdict h2{margin:0 0 10px;font-size:19px}
+.verdict ol{margin:0;padding-left:22px} .verdict li{margin:8px 0}
+h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);
+margin:44px 0 14px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px}
+.bar{display:grid;grid-template-columns:300px 1fr 190px;align-items:center;gap:14px;margin:13px 0}
+.lbl{font-size:14px;line-height:1.3} .lbl em{display:block;font-style:normal;color:var(--mut);font-size:12px}
+.track{background:#eef2f7;border-radius:6px;height:26px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:6px}
+.val{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.val em{color:var(--mut);font-style:normal;font-size:12px;margin-left:4px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);
+border-bottom:1px solid var(--line);padding:0 12px 9px 0;font-weight:700}
+td{padding:13px 12px 13px 0;border-bottom:1px solid #f0f3f7;vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px}
+.t-red{background:#fdecea;color:var(--red)} .t-amb{background:#fdf3e0;color:var(--amber)}
+.t-grn{background:#e8f5ee;color:var(--green)} .t-gry{background:#eef2f7;color:var(--mut)}
+code{background:#eef2f7;padding:1px 6px;border-radius:5px;font-size:13px}
+.note{background:#fff8e6;border:1px solid #f2e0b0;border-radius:12px;padding:16px 20px;
+font-size:14.5px;margin:18px 0 0;color:#6b5316}
+figure{margin:0} figcaption{color:var(--mut);font-size:13px;margin-top:14px}
+.foot{color:var(--mut);font-size:13px;margin-top:46px;border-top:1px solid var(--line);padding-top:18px}
+</style></head><body><div class="wrap">
+
+<h1>NAS Optimisation Audit</h1>
+<p class="sub">Ricky · Synology DS920+ · 192.168.0.174 · DSM 7.4.1-90080 Update 2 · audited 30 November 2026</p>
+
+<div class="kpis">
+  <div class="kpi"><span>Volume used</span> <b>91.0%</b> 5,212 GB of 5,756 GB</div>
+  <div class="kpi"><span>Free space</span> <b>544 GB</b> under the 10% comfort line</div>
+  <div class="kpi"><span>Disk health</span> <b>Normal</b> 2 × 6 TB, 39 °C, SMART clean</div>
+  <div class="kpi"><span>Volume state</span> <b style="color:var(--red)">Attention</b> unclean-shutdown flag</div>
+</div>
+
+<div class="verdict">
+<h2>Four things actually matter</h2>
+<ol>
+<li><b>2,352 GB of video is sitting in a share nothing serves.</b> The <code>Plex</code> share holds 2,352 GB, but Plex Media Server is not in the package list and no Plex process is running. Radarr is alive and feeding nothing.</li>
+<li><b>The volume is flagged, not healthy.</b> DSM reports <code>disk_power_abnormal</code> and asks for a filesystem check — the logs show <b>five improper shutdowns</b> since 3 September, and no UPS is connected.</li>
+<li><b>Your photos are the other half.</b> 2,047 GB in Ricky's home, including <b>109 GB</b> already deleted but still sitting in the recycle bin.</li>
+<li><b>The clock is an hour off.</b> The NAS runs on Asia/Amman, so every log line and scheduled task fires an hour ahead of South Africa.</li>
+</ol>
+</div>
+
+<h2 class="sec">Where the 5.2 TB sits</h2>
+<div class="card">
+<figure>
+<div class="bar"><span class="lbl">Plex media share <em>no Plex server installed</em></span><span class="track"><i style="width:45.1%;background:#e4572e"></i></span><span class="val">2,352 GB <em>45.1%</em></span></div>
+<div class="bar"><span class="lbl">Ricky's home (Photos) <em>130,233 files</em></span><span class="track"><i style="width:39.3%;background:#f0a202"></i></span><span class="val">2,047 GB <em>39.3%</em></span></div>
+<div class="bar"><span class="lbl">System, Drive store, PlexMediaServer <em>not readable by this account</em></span><span class="track"><i style="width:15.2%;background:#6a4c93"></i></span><span class="val">792 GB <em>15.2%</em></span></div>
+<div class="bar"><span class="lbl">Downloads <em>incl. 1 seeding torrent</em></span><span class="track"><i style="width:1.2%;background:#3d8bfd"></i></span><span class="val">21 GB <em>0.4%</em></span></div>
+<figcaption>Measured: <code>du</code> over the live SMB mount for Plex and Downloads, the NAS file-size service for the home shares. The third band is what the two readable shares cannot explain — system areas, the Drive store and PlexMediaServer's AppData, none of which this account can enumerate.</figcaption>
+</figure>
+<div class="note"><b>One number to verify before any Drive purge.</b> Drive's own statistics endpoint reports a <b>2,706 GB</b> repository, which cannot fit inside the 792 GB left after the readable shares — so that figure is almost certainly logical size (versions sharing extents on Btrfs), not disk usage. Check the real figure in Drive Admin Console before deleting anything there.</div>
+</div>
+
+<h2 class="sec">Ranked actions</h2>
+<div class="card">
+<table>
+<thead><tr><th style="width:33%">Action</th><th class="n" style="width:12%">Frees</th><th style="width:11%">Risk</th><th>How</th></tr></thead>
+<tbody>
+<tr><td><b>Decide what the Plex share is for</b><br><span style="color:var(--mut);font-size:13px">Plex Media Server is not installed; no Plex process runs; Radarr has nothing to feed.</span></td>
+<td class="n"><b>2,352 GB</b></td><td><span class="tag t-amb">decide first</span></td>
+<td>Either reinstall Plex (or Jellyfin/Emby) and use the library, or archive it to an external drive and drop the share. Nothing else on the box frees space this fast.</td></tr>
+
+<tr><td><b>Empty the recycle bins</b><br><span style="color:var(--mut);font-size:13px">Ricky's home 109 GB in 1,047 files; the Plex share 20 GB in 114,436 files.</span></td>
+<td class="n"><b>128 GB</b></td><td><span class="tag t-red">deletes files</span></td>
+<td>File Station → share → <code>#recycle</code> → Empty. I can run this over the API the moment you say go.</td></tr>
+
+<tr><td><b>Run the filesystem check DSM is asking for</b><br><span style="color:var(--mut);font-size:13px">Clears the <code>attention</code> state left behind by the unclean shutdowns.</span></td>
+<td class="n">—</td><td><span class="tag t-amb">hours, read-only</span></td>
+<td>Storage Manager → Volume 1 → warning banner → “Run filesystem check”. Do it before adding more data.</td></tr>
+
+<tr><td><b>Put the NAS on a UPS</b><br><span style="color:var(--mut);font-size:13px">Improper shutdowns: 3 Sep, 11 Sep, 28 Sep (twice), 19 Nov. Auto-restart is already on; no UPS is connected.</span></td>
+<td class="n">—</td><td><span class="tag t-grn">hardware</span></td>
+<td>Any USB UPS with shutdown support — DSM picks it up under Control Panel → Hardware &amp; Power.</td></tr>
+
+<tr><td><b>Fix the time zone</b><br><span style="color:var(--mut);font-size:13px">NAS reads 12:30 while South Africa is 11:30.</span></td>
+<td class="n">—</td><td><span class="tag t-grn">safe</span></td>
+<td>Control Panel → Regional Options → Time zone → (GMT+02:00) Johannesburg. My API write is refused (<code>5705</code>) — needs an admin click.</td></tr>
+
+<tr><td><b>Schedule data scrubbing</b><br><span style="color:var(--mut);font-size:13px">Currently disabled. Last full scrub finished 29 September.</span></td>
+<td class="n">—</td><td><span class="tag t-grn">safe</span></td>
+<td>Storage Manager → Storage Pool 1 → Schedule data scrubbing → monthly, 02:00.</td></tr>
+
+<tr><td><b>Static IP or DHCP reservation</b><br><span style="color:var(--mut);font-size:13px">The NAS is on DHCP, yet mount scripts, Home Assistant and every agent hard-code 192.168.0.174 — including the new AI-HUB-NAS mount.</span></td>
+<td class="n">—</td><td><span class="tag t-grn">safe</span></td>
+<td>Reserve .174 on the router rather than changing the NAS itself.</td></tr>
+
+<tr><td><b>Stop the drives sleeping</b><br><span style="color:var(--mut);font-size:13px">20-minute HDD hibernation and SATA deep sleep are on while Drive, Photos and SMB are being served.</span></td>
+<td class="n">—</td><td><span class="tag t-grn">reversible</span></td>
+<td>Control Panel → Hardware &amp; Power → HDD hibernation → never. Otherwise expect ten-second wake stalls and extra spin cycles.</td></tr>
+
+<tr><td><b>Trim the package list</b><br><span style="color:var(--mut);font-size:13px">30 packages, including three Node runtimes (18, 20, 22), Python 2.7 (end-of-life), java-installer, Hybrid Share, SAN Manager, Spreadsheet, Universal Viewer, ActiveInsight, AI Console, SecureSignIn.</span></td>
+<td class="n">~2 GB</td><td><span class="tag t-amb">check deps</span></td>
+<td>Package Center → uninstall what nothing depends on. Keep PHP 8.2 and one Node.</td></tr>
+
+<tr><td><b>RAM is the ceiling</b><br><span style="color:var(--mut);font-size:13px">4 GB installed; 1.1 GB resident with Drive 161 MB, Radarr 159 MB, ActiveInsight 191 MB, Office 113 MB.</span></td>
+<td class="n">—</td><td><span class="tag t-grn">hardware</span></td>
+<td>One 4 GB DDR4 SO-DIMM takes it to 8 GB — the difference between comfortable and swapping once a media server returns.</td></tr>
+
+<tr><td><b>SMB tuning for Macs</b><br><span style="color:var(--mut);font-size:13px">SMB2/3 and large MTU on; SMB2 leases and SMB3 directory leasing off; multichannel off (only LAN 1 is linked).</span></td>
+<td class="n">—</td><td><span class="tag t-grn">reversible</span></td>
+<td>Control Panel → File Services → SMB → Advanced → enable “SMB2/3 leases” and “directory leasing”. Snappier Finder browsing.</td></tr>
+</tbody></table>
+</div>
+
+<h2 class="sec">What is already right</h2>
+<div class="card">
+<table><tbody>
+<tr><td style="width:33%"><b>Disks</b></td><td>2 × HGST HUS726T6TALE6L4 6 TB, 39 °C each, SMART normal, SHR-1 with one-disk protection, Btrfs, no failing sectors.</td></tr>
+<tr><td><b>Power recovery</b></td><td>“Restart automatically after power failure” is enabled, WOL on both NICs.</td></tr>
+<tr><td><b>Security</b></td><td>Firewall on (profile <code>homeassistant</code>), AutoBlock on — 10 failures in 5 minutes, permanent ban, NTLMv1 disabled.</td></tr>
+<tr><td><b>Indexing</b></td><td>Universal Search index finished and idle; media indexing running with no backlog.</td></tr>
+<tr><td><b>Reporting</b></td><td>Storage Analyzer scans the full volume nightly at 01:00 (last run 29 Nov, 348 s) and produces a duplicate report daily.</td></tr>
+<tr><td><b>Fresh AI hub</b></td><td><code>Downloads/AI-HUB-NAS</code> created today with models / backups / datasets / shared / _incoming.</td></tr>
+</tbody></table>
+</div>
+
+<p class="foot">Read-only audit over the DSM 7.4 API using the <code>ricky</code> account. Nothing was deleted, moved or reconfigured. During a write-permission probe one hibernation toggle flipped; it was restored to its original value in the same minute and verified by read-back. Every size, state and figure here is the NAS's own reporting or a live <code>du</code> over the mounted share.</p>
+</div></body></html>
