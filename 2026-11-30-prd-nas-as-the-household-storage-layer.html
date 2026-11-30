@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRD — Ricky NAS as the household storage layer</title>
+<style>
+:root{--ink:#12161c;--mut:#5d6b7c;--line:#e3e8ef;--bg:#f6f8fb;--card:#fff;
+--red:#c0392b;--amber:#b7791f;--green:#2f855a;--blue:#2b6cb0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.65 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,sans-serif}
+.wrap{width:clamp(740px,92vw,1280px);margin:0 auto;padding:48px 0 96px}
+.prose{max-width:50rem}
+h1{font-size:clamp(30px,3.2vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px}
+.sub{color:var(--mut);font-size:17px;margin:0 0 8px}
+.meta{color:var(--mut);font-size:13.5px;margin:0 0 36px}
+h2{font-size:22px;letter-spacing:-.01em;margin:46px 0 12px}
+h2.sec{font-size:12.5px;text-transform:uppercase;letter-spacing:.11em;color:var(--mut);margin:44px 0 14px;font-weight:700}
+h3{font-size:16px;margin:26px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin:0 0 18px}
+.lead{font-size:17.5px;line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);
+border-bottom:1px solid var(--line);padding:0 12px 9px 0;font-weight:700}
+td{padding:13px 12px 13px 0;border-bottom:1px solid #f0f3f7;vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.muted{color:var(--mut);font-size:13px}
+.pr{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px}
+.p0{background:#fdecea;color:var(--red)} .p1{background:#fdf3e0;color:var(--amber)}
+.p2{background:#eef2f7;color:var(--mut)}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:#e8f5ee;color:var(--green)}
+code{background:#eef2f7;padding:1px 6px;border-radius:5px;font-size:13px}
+figure.diagram{margin:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+figure.diagram svg{width:100%;height:auto;display:block}
+figcaption{color:var(--mut);font-size:13px;margin-top:14px}
+ul{margin:8px 0;padding-left:22px} li{margin:5px 0}
+.callout{background:#fff8e6;border:1px solid #f2e0b0;border-radius:12px;padding:16px 20px;font-size:14.5px;color:#6b5316;margin:16px 0}
+.foot{color:var(--mut);font-size:13px;margin-top:46px;border-top:1px solid var(--line);padding-top:18px}
+</style></head><body><div class="wrap">
+<div class="prose">
+<h1>PRD — the NAS as the household storage layer</h1>
+<p class="sub">One 4-bay box for home cinema, the family's photos and video, and the fleet's AI models.</p>
+<p class="meta">Synology DS920+ · <code>192.168.0.174</code> (Ricky) · DSM 7.4.1-90080 Update 2 · drafted 30 November 2026 by Adrianna A · owner: Ricardo</p>
+
+<div class="card lead">
+<p style="margin:0"><b>The problem in one line.</b> The NAS is 91% full, has been power-cut five times since September,
+holds 2.35 TB of video that only works because a Mac mini mounts it over SMB by luck, and keeps the family's
+entire photo library on a single volume with no second copy. It is doing three jobs at once and is set up for none of them.</p>
+</div>
+
+<h2>1 · What it has to become</h2>
+<p>Three jobs, one box, each with a different tolerance for failure:</p>
+<table><tbody>
+<tr><td style="width:22%"><b>Home cinema</b></td><td>Plex runs on the Mac mini M4 Pro — never on the NAS. The NAS is the disk. Playback must start within two seconds of a cold request and must not break when the Mac reboots.</td></tr>
+<tr><td><b>Photo &amp; video archive</b></td><td>Every photo and video the family takes lands here automatically and can be recovered after an accidental delete, a ransomware attack or a dead disk. This is the only workload where data loss is unacceptable.</td></tr>
+<tr><td><b>AI deployments</b></td><td>A shared, documented staging ground for models, datasets and agent output across the fleet — with a quota, so a 20 GB checkpoint can never be the write that fills the volume.</td></tr>
+</tbody></table>
+
+<h2 class="sec">Target architecture</h2>
+
+<figure class="diagram">
+<svg viewBox="0 0 1100 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NAS architecture: clients to Mac mini Plex server to Synology NAS, with off-site copy and UPS">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a97a8"/>
+    </marker>
+    <style>
+      .bx{fill:#fff;stroke:#d7dee8;stroke-width:1.5;rx:14}
+      .hd{font:600 15px -apple-system,Segoe UI,sans-serif;fill:#12161c}
+      .tx{font:13px -apple-system,Segoe UI,sans-serif;fill:#5d6b7c}
+      .lb{font:600 11.5px -apple-system,Segoe UI,sans-serif;fill:#8a97a8;letter-spacing:.04em}
+      .ln{stroke:#c3ccd8;stroke-width:1.5;stroke-dasharray:4 3}
+      .ar{stroke:#8a97a8;stroke-width:1.8;fill:none}
+    </style>
+  </defs>
+
+  <rect class="bx" x="20" y="70" width="210" height="150"/>
+  <text class="hd" x="38" y="98">Clients</text>
+  <text class="tx" x="38" y="124">Apple TV · iPhone</text>
+  <text class="tx" x="38" y="144">MacBook · iPad</text>
+  <text class="tx" x="38" y="164">AI agents on the LAN</text>
+
+  <rect class="bx" x="285" y="70" width="250" height="150"/>
+  <text class="hd" x="303" y="98">Mac mini M4 Pro</text>
+  <text class="tx" x="303" y="124">Plex 1.43.5 · 4,915 items</text>
+  <text class="tx" x="303" y="144">12-core · 24 GB</text>
+  <text class="tx" x="303" y="164">transcode → external SSD</text>
+
+  <rect class="bx" x="600" y="40" width="470" height="235"/>
+  <text class="hd" x="620" y="70">Synology DS920+ · volume1</text>
+  <text class="tx" x="620" y="94">Btrfs · SHR-1 · 2 of 4 bays used · 4 GB RAM</text>
+  <line x1="620" y1="108" x2="1050" y2="108" stroke="#eef2f7" stroke-width="1.5"/>
+  <text class="tx" x="620" y="132"><tspan font-weight="600" fill="#12161c">/Plex</tspan>  2.35 TB — media library</text>
+  <text class="tx" x="620" y="154"><tspan font-weight="600" fill="#12161c">/homes</tspan>  2.05 TB — Photos &amp; video</text>
+  <text class="tx" x="620" y="176"><tspan font-weight="600" fill="#12161c">/AI-HUB-NAS</tspan>  models · datasets · agent output</text>
+  <text class="tx" x="620" y="198"><tspan font-weight="600" fill="#12161c">/backups</tspan>  machine archives</text>
+  <text class="tx" x="620" y="232" font-style="italic">91% full — 506 GB free — flagged “attention”</text>
+
+  <rect class="bx" x="600" y="320" width="470" height="70"/>
+  <text class="hd" x="620" y="348">Second copy · off the NAS</text>
+  <text class="tx" x="620" y="372">Hyper Backup → external HDD and/or cloud (photos first)</text>
+
+  <rect class="bx" x="285" y="300" width="250" height="70"/>
+  <text class="hd" x="303" y="328">UPS · USB</text>
+  <text class="tx" x="303" y="352">clean shutdown on power loss</text>
+
+  <path class="ar" d="M232,145 L281,145" marker-end="url(#ar)"/>
+  <text class="lb" x="232" y="135">LAN</text>
+  <path class="ar" d="M539,145 L594,145" marker-end="url(#ar)"/>
+  <text class="lb" x="546" y="136">NFS</text>
+  <path class="ar" d="M835,277 L835,316" marker-end="url(#ar)"/>
+  <text class="lb" x="845" y="302">nightly</text>
+  <path class="ar" d="M537,326 L596,272" marker-end="url(#ar)"/>
+</svg>
+<figcaption><b>Target shape.</b> The Mac mini is the only compute in the chain; the NAS is storage that stays mounted through autofs over NFS (1 GbE today) without anyone logging in. Photos leave the building on a second copy.</figcaption>
+</figure>
+
+<h2 class="sec">2 · Where it stands today (measured, not assumed)</h2>
+<div class="card">
+<table><tbody>
+<tr><td style="width:30%">Storage</td><td>2 × 6 TB HGST in SHR-1 on Btrfs · 5.76 TB volume · <b>5.21 TB used, 506 GB free (91%)</b> · two bays empty</td></tr>
+<tr><td>Volume state</td><td><code>attention</code> — detail <code>disk_power_abnormal</code>; DSM suggests a filesystem check</td></tr>
+<tr><td>Power</td><td>5 improper shutdowns (3, 11, 28 ×2 Sep, 19 Nov) · <b>no UPS connected</b> · auto-restart after power loss already on</td></tr>
+<tr><td>Media</td><td><code>/Plex</code> 2.35 TB · Plex 1.43.5 on the Mac mini · 4,915 items · libraries rooted at <code>/Volumes/Plex</code> over SMB</td></tr>
+<tr><td>Photos</td><td><code>/homes</code> 2.05 TB, essentially all Ricky's Photos · <b>108.8 GB already deleted but still in the recycle bin</b></td></tr>
+<tr><td>Unattributed</td><td>~790 GB the readable shares cannot explain — old <code>PlexMediaServer</code> metadata and the Drive repository are the likely holders</td></tr>
+<tr><td>Protection</td><td>No snapshot package · no Hyper Backup · no external or USB target · scrubbing schedule disabled · clock on Asia/Amman</td></tr>
+<tr><td>Hardware</td><td>J4125 4-core, <b>4 GB RAM</b>, 4 bays, 2 × 1 GbE, disks at 39 °C, SMART clean</td></tr>
+</tbody></table>
+</div>
+
+<h2 class="sec">3 · A · Resilience — survive a power cut and a disk failure</h2>
+<div class="card"><table class="req"><thead><tr><th style="width:7%">Pri</th><th style="width:53%">Requirement</th><th>Acceptance — how we know it is done</th></tr></thead><tbody><tr><td><span class="pr p0">P0</span></td><td><b>UPS with USB shutdown</b><br><span class="muted">Five improper shutdowns since 3 Sep on a volume with no backup of the 2 TB photo library.</span></td><td class="acc">Pull the mains cable: the NAS shuts down cleanly, restarts on power return, Plex resumes <b>within 2 minutes</b>.</td></tr><tr><td><span class="pr p0">P0</span></td><td><b>Run the filesystem check DSM is asking for</b><br><span class="muted">Volume state is <code>attention</code>, detail <code>disk_power_abnormal</code>.</span></td><td class="acc">Volume 1 status reads <b>Normal</b>; no suggestion banner in Storage Manager.</td></tr><tr><td><span class="pr p0">P0</span></td><td><b>Empty both recycle bins</b><br><span class="muted">108.8 GB in Ricky's home, 19.7 GB in the Plex share.</span></td><td class="acc"><code>#recycle</code> under 1 GB in both shares.</td></tr><tr><td><span class="pr p0">P0</span></td><td><b>Recycle-bin retention, not unbounded</b><br><span class="muted">Bins grow forever today.</span></td><td class="acc">Bins auto-purge at <b>30 days</b>; setting visible in Control Panel → Shared Folder.</td></tr><tr><td><span class="pr p1">P1</span></td><td><b>Monthly data scrubbing</b><br><span class="muted">Schedule currently disabled; last scrub finished 29 Sep.</span></td><td class="acc">Schedule shows monthly 02:00; next run date populated.</td></tr><tr><td><span class="pr p1">P1</span></td><td><b>Monthly S.M.A.R.T. extended test</b><br><span class="muted">Only one task exists today (extended test, 2 Dec).</span></td><td class="acc">Both disks report a test result <1 month old.</td></tr><tr><td><span class="pr p1">P1</span></td><td><b>Alerting to email</b><br><span class="muted">Drive's health report alerts are off.</span></td><td class="acc">A test alert reaches Ricardo's inbox.</td></tr></tbody></table></div>
+
+<h2 class="sec">4 · B · Capacity — stop running at 91%</h2>
+<div class="card"><table class="req"><thead><tr><th style="width:7%">Pri</th><th style="width:53%">Requirement</th><th>Acceptance — how we know it is done</th></tr></thead><tbody><tr><td><span class="pr p0">P0</span></td><td><b>Free at least 20% of the volume</b><br><span class="muted">9.4% free is the direct cause of slow writes, failed conversions and the recurring low-space warnings.</span></td><td class="acc"><code>df</code> on /volume1 shows <b>≥20% available</b> after Phase 1.</td></tr><tr><td><span class="pr p0">P0</span></td><td><b>Decide the drive plan before buying more data</b><br><span class="muted">Two of four bays are empty; SHR-1 mixes sizes safely.</span></td><td class="acc">Chosen option recorded; expansion scheduled; no data migration needed.</td></tr><tr><td><span class="pr p0">P0</span></td><td><b>Account for the ~790 GB the shares cannot explain</b><br><span class="muted">Old <code>PlexMediaServer</code> metadata from the DSM-era server and the Drive repository are the likely holders.</span></td><td class="acc">Every GB above 100 is attributed to a named folder or removed.</td></tr><tr><td><span class="pr p1">P1</span></td><td><b>Quota on AI-HUB-NAS</b><br><span class="muted">A model pull must never be able to fill the volume.</span></td><td class="acc">Share quota set (e.g. 1.5 TB); writes fail cleanly at the limit, not at disk-full.</td></tr></tbody></table></div>
+<h3>Drive plan options</h3>
+<div class="card">
+<table><thead><tr><th style="width:24%">Option</th><th class="n">Config</th><th class="n">Usable (raw)</th><th class="n">Usable (TiB)</th><th>Note</th></tr></thead>
+<tbody><tr><td><b>Keep as is</b> <span class="tag">today</span></td><td class="n">2 × 6 TB</td><td class="n">6 TB</td><td class="n">5.76 TB</td><td class="muted">0 — and stays 91% full</td></tr><tr><td><b>Add 2 × 6 TB</b></td><td class="n">4 × 6 TB</td><td class="n">18 TB</td><td class="n">17.2 TB</td><td class="muted">Fills all bays; cheapest per TB; SHR-1 rebuilds in place</td></tr><tr><td><b>Add 2 × 12 TB</b></td><td class="n">2 × 6 + 2 × 12 TB</td><td class="n">24 TB</td><td class="n">22.8 TB</td><td class="muted">Best balance; keeps media growth room; mixed-size SHR is supported</td></tr><tr><td><b>Add 2 × 16 TB</b></td><td class="n">2 × 6 + 2 × 16 TB</td><td class="n">28 TB</td><td class="n">26.6 TB</td><td class="muted">Longest runway; highest spend today</td></tr><tr><td><b>Replace with 2 × 16 TB</b></td><td class="n">2 × 16 TB</td><td class="n">16 TB</td><td class="n">15.2 TB</td><td class="muted">Two bays stay free, but the old pair must be migrated off first</td></tr></tbody></table>
+<p class="muted" style="margin-top:14px">Recommendation: <b>add 2 × 12 TB</b> — 24 TB usable, keeps the existing pair and both empty bays' worth of runway for later, and SHR-1 takes mixed sizes without a migration. Prices are Ricardo's call; I will price it on request rather than guess.</p>
+</div>
+
+<h2 class="sec">5 · C · Media — Plex that never sees a missing mount</h2>
+<div class="card"><table class="req"><thead><tr><th style="width:7%">Pri</th><th style="width:53%">Requirement</th><th>Acceptance — how we know it is done</th></tr></thead><tbody><tr><td><span class="pr p0">P0</span></td><td><b>Mount the library without a race</b><br><span class="muted">Plex launches at login; <code>/Volumes/Plex</code> is a separate, later job. A missing mount is how Plex libraries get emptied.</span></td><td class="acc">Reboot the Mac mini with the NAS awake <b>and</b> asleep: playback works within 60 s of the NAS answering in both cases.</td></tr><tr><td><span class="pr p0">P0</span></td><td><b>“Empty trash automatically” off, auto-scan on</b><br><span class="muted">Cheap insurance against a false-missing scan.</span></td><td class="acc">Both settings verified in each of the four libraries.</td></tr><tr><td><span class="pr p0">P0</span></td><td><b>Transcode buffer off the boot disk</b><br><span class="muted">61 GB free on a 460 GB system disk, and the buffer lands in <code>$TMPDIR</code>.</span></td><td class="acc">Plex preferences show the transcoder temp directory on the external SSD.</td></tr><tr><td><span class="pr p1">P1</span></td><td><b>Stop the drives hibernating</b><br><span class="muted">20-minute spin-down in front of a media server means 5–10 s stalls on first play.</span></td><td class="acc">HDD hibernation = never; first-play latency under 2 s after 1 h idle.</td></tr><tr><td><span class="pr p1">P1</span></td><td><b>Document the 1 GbE ceiling</b><br><span class="muted"><code>en0</code> negotiates 1000baseT; the NAS has two 1 GbE ports and no 10 GbE.</span></td><td class="acc">Concurrent-stream test recorded; upgrade path noted if 4K remuxes stack up.</td></tr></tbody></table></div>
+
+<h2 class="sec">6 · D · Photo &amp; video archive</h2>
+<div class="card"><table class="req"><thead><tr><th style="width:7%">Pri</th><th style="width:53%">Requirement</th><th>Acceptance — how we know it is done</th></tr></thead><tbody><tr><td><span class="pr p0">P0</span></td><td><b>One canonical photo library</b><br><span class="muted">1.93 TB already sits in Ricky's home. It must not also exist in three half-synced copies.</span></td><td class="acc">Synology Photos is the single library; every phone backs up to it automatically.</td></tr><tr><td><span class="pr p0">P0</span></td><td><b>Snapshots on the photo share</b><br><span class="muted">Btrfs snapshots cost only changed blocks and undo accidental deletion and ransomware. Snapshot Replication is not installed.</span></td><td class="acc">Delete a test photo; restore it from a snapshot inside 24 h without touching the recycle bin.</td></tr><tr><td><span class="pr p0">P0</span></td><td><b>Second copy, off the NAS</b><br><span class="muted">SHR-1 survives a disk failure, not a fire, flood, theft or fat-finger delete.</span></td><td class="acc">Photo library exists in a second location; last successful job under 25 h old.</td></tr><tr><td><span class="pr p1">P1</span></td><td><b>Video, not just stills</b><br><span class="muted">Family video is the largest and least replaceable thing on the box.</span></td><td class="acc">Video counted in the backup job, not excluded by file-type filter.</td></tr></tbody></table></div>
+
+<h2 class="sec">7 · E · AI deployments</h2>
+<div class="card"><table class="req"><thead><tr><th style="width:7%">Pri</th><th style="width:53%">Requirement</th><th>Acceptance — how we know it is done</th></tr></thead><tbody><tr><td><span class="pr p0">P0</span></td><td><b>AI-HUB-NAS with a stated contract</b><br><span class="muted">Created today: models/{ollama,mlx,gguf,comfyui,huggingface}, backups, datasets, shared, _incoming.</span></td><td class="acc">Every fleet machine mounts it with one command; the README there is the contract.</td></tr><tr><td><span class="pr p1">P1</span></td><td><b>Hot/cold split for models</b><br><span class="muted">Loading a 20 GB model over 1 GbE takes ~3 minutes. Active models stay on the Mac; the NAS is the archive.</span></td><td class="acc">A documented pull/archive routine; no model is edited in place on the NAS.</td></tr><tr><td><span class="pr p1">P1</span></td><td><b>Space guard at 80%</b><br><span class="muted">A 20 GB checkpoint must never be the write that fills the volume.</span></td><td class="acc">Alert fires at 80% used; agents check free space before a large pull.</td></tr></tbody></table></div>
+
+<h2 class="sec">8 · F · Housekeeping</h2>
+<div class="card"><table class="req"><thead><tr><th style="width:7%">Pri</th><th style="width:53%">Requirement</th><th>Acceptance — how we know it is done</th></tr></thead><tbody><tr><td><span class="pr p2">P2</span></td><td><b>Fix the clock (Asia/Amman → Johannesburg)</b><br><span class="muted">Every log line and scheduled task is an hour off; my API write is refused (5705).</span></td><td class="acc">NAS and Mac show the same time to the minute.</td></tr><tr><td><span class="pr p2">P2</span></td><td><b>Static IP / DHCP reservation</b><br><span class="muted">The NAS is on DHCP while every script hard-codes 192.168.0.174.</span></td><td class="acc">Reservation set; a NAS reboot returns the same address.</td></tr><tr><td><span class="pr p2">P2</span></td><td><b>Package trim</b><br><span class="muted">30 packages incl. three Node runtimes, Python 2.7 (EOL), java-installer, Hybrid Share, SAN Manager.</span></td><td class="acc">Package list reviewed; removed items listed with their dependants checked.</td></tr><tr><td><span class="pr p2">P2</span></td><td><b>RAM to 8 GB</b><br><span class="muted">4 GB is the ceiling once a media server or container returns to the box.</span></td><td class="acc">Optional; only if containers are planned.</td></tr></tbody></table></div>
+
+<h2 class="sec">9 · Sequence</h2>
+<div class="card">
+<table><tbody>
+<tr><td style="width:20%"><b>Phase 0 — today, no spend</b></td><td>Filesystem check, empty the two bins, 30-day bin retention, scrubbing + SMART schedules, timezone, hibernation off, Plex auto-mount and settings, transcode dir, quota on AI-HUB-NAS, alerts, the ~790 GB investigation.</td></tr>
+<tr><td><b>Phase 1 — one purchase</b></td><td>Drives per the chosen option, plus a UPS. Volume expansion and the first snapshot policy.</td></tr>
+<tr><td><b>Phase 2 — steady state</b></td><td>Snapshots on the photo share, Hyper Backup to a second target, monthly scrub and SMART tests, a restore test that actually proves recovery.</td></tr>
+</tbody></table>
+</div>
+
+<h2 class="sec">10 · Risks and what we deliberately are not doing</h2>
+<div class="card">
+<table><tbody>
+<tr><td style="width:30%"><b>Risk — the mount race</b></td><td>A Plex scan that sees an unmounted share can empty library entries. Highest-value single fix in this document.</td></tr>
+<tr><td><b>Risk — 91% full</b></td><td>Btrfs performance degrades as it fills; conversions fail; the volume is already flagged. Nothing else here matters until there is headroom.</td></tr>
+<tr><td><b>Risk — no second copy</b></td><td>SHR-1 protects against one dead disk and nothing else. The photo library has no other copy today.</td></tr>
+<tr><td><b>Not doing — Plex on the NAS</b></td><td>The J4125 can hardware-transcode with a Plex Pass, but the M4 Pro is a different class of machine and the NAS should not be a media server.</td></tr>
+<tr><td><b>Not doing — inference on the NAS</b></td><td>4 GB of RAM and a Celeron. It stores models; it never runs them.</td></tr>
+<tr><td><b>Not doing — a second volume</b></td><td>One volume with per-share quotas is simpler to expand and to snapshot than splitting SHR across volumes.</td></tr>
+</tbody></table>
+</div>
+
+<h2 class="sec">11 · Decisions only Ricardo can make</h2>
+<div class="card">
+<table><tbody>
+<tr><td style="width:34%"><b>1 · Drive expansion</b></td><td>Which option from §4, and when. Money.</td></tr>
+<tr><td><b>2 · UPS</b></td><td>Model and spend. Any USB UPS that DSM can drive into a clean shutdown.</td></tr>
+<tr><td><b>3 · Second copy target</b></td><td>External HDD rotated off-site, cloud (Synology C2 / Backblaze B2), or both. Photos first, everything else later.</td></tr>
+<tr><td><b>4 · Synology Drive</b></td><td>Its statistics claim a 2.71 TB repository. If nothing syncs to it any more, removing it is the single largest reclaim available — but it is deleted history, so it is your call.</td></tr>
+<tr><td><b>5 · Old Plex metadata</b></td><td>May I remove the <code>/PlexMediaServer</code> share left behind by the DSM-era server, once its size is verified in Storage Analyzer?</td></tr>
+</tbody></table>
+</div>
+
+<p class="foot">Every figure in §2 is the NAS's own reporting or a live measurement taken today: <code>SYNO.Storage.CGI.Storage</code> for volume and disk state,
+<code>SYNO.Core.SyslogClient.Log</code> for the shutdown history, <code>du</code> over the mounted share for <code>/Plex</code>, the NAS size service for <code>/homes</code>,
+and the Plex database for the library roots. Nothing was deleted or reconfigured. Once §11 is answered, Phases 0–2 turn into a ticket list with owners.</p>
+</div></div></body></html>
