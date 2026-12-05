@@ -23,7 +23,11 @@
   --tint: #f3eee7;
   --font: ui-sans-serif, -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --measure: 44rem;
+  --measure: 44rem;      /* phone and tablet column */
+  --sheet: 60rem;        /* the framed page on a wide monitor */
+  --prose: 34rem;        /* the widest a line of text may run */
+  --figure: 54rem;       /* diagrams may outgrow the text measure */
+  --canvas: #edeae4;     /* what the sheet sits on */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -33,6 +37,7 @@
     --rule: #2c2c2c;
     --accent: #e2795c;
     --tint: #1c1b19;
+    --canvas: #0a0a0a;
   }
 }
 
@@ -354,6 +359,50 @@ footer {
 footer p { margin: 0; }
 footer .lane { color: var(--accent); }
 
+/* ------------------------------------------------- external reading edition */
+/* The reader is family, staff or a client — not the operator. Warmer, larger,
+   picture-led, and the page never mentions the machinery behind it. */
+
+.cta {
+  display: block;
+  background: var(--tint);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: .85rem 1rem;
+  margin: 0 0 1.6rem;
+  font-size: 1rem;
+}
+
+body.mode-external { font-size: 1.08rem; line-height: 1.6; }
+
+body.mode-external h1,
+body.mode-external h2 {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -.012em;
+}
+body.mode-external h1 { font-size: clamp(1.85rem, 7.6vw, 2.6rem); line-height: 1.05; }
+body.mode-external h2 { font-size: 1.32rem; margin-top: 2.4rem; }
+
+body.mode-external p.bluf {
+  font-size: 1.24rem;
+  line-height: 1.38;
+  border-left-width: 4px;
+  padding-left: 1.1rem;
+}
+body.mode-external .kicker { color: var(--accent); }
+body.mode-external .cta { font-size: 1.05rem; border-radius: 12px; padding: 1rem 1.1rem; }
+
+body.mode-external figure.visual {
+  border: 0;
+  background: var(--tint);
+  border-radius: 16px;
+  padding: 1.1rem .8rem 1rem;
+  margin: 1.7rem 0 2rem;
+}
+body.mode-external figure.visual svg { max-width: 100%; }
+body.mode-external figcaption { padding: 0 .3rem; font-size: .9rem; }
+
 /* ------------------------------------------------------------------ print */
 
 @media print {
@@ -367,6 +416,61 @@ footer .lane { color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* --------------------------------------------------- the framed wide page */
+/* On a monitor the report is a sheet of paper on a desk: bounded, ruled, and
+   wider than a phone column — but the text measure stays readable and the
+   figures take the extra width. This block sits last so it wins the cascade. */
+
+@media (min-width: 1024px) {
+  body {
+    background: var(--canvas);
+    padding: 48px 32px 72px;
+    min-height: 100vh;
+  }
+  main {
+    max-width: var(--sheet);
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    box-shadow:
+      0 1px 1px rgba(0, 0, 0, .04),
+      0 24px 60px -32px rgba(0, 0, 0, .22);
+    padding: 3.5rem 3.5rem 4rem;
+    position: relative;
+  }
+  main::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 3.5rem;
+    right: 3.5rem;
+    height: 2px;
+    background: var(--accent);
+    opacity: .85;
+  }
+  main > * {
+    max-width: var(--prose);
+    /* !important because component rules (p, figure.visual) set their own
+       horizontal margins with higher specificity, and they must still centre. */
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+  main > figure.visual,
+  main > figure.hero,
+  main > .tablewrap {
+    max-width: var(--figure);
+  }
+  figure.visual { padding: 1.3rem 1rem 1.1rem; }
+}
+
+@media (min-width: 1600px) {
+  html { font-size: 19px; }
+  body { padding: 56px 48px 88px; }
+  main { padding: 4rem 4rem 4.5rem; }
+  main::before { left: 4rem; right: 4rem; }
+  :root { --sheet: 64rem; --prose: 36rem; --figure: 58rem; }
 }
 </style>
 
@@ -2165,8 +2269,15 @@ document.querySelectorAll('figure.visual svg').forEach(function (svg) {
   if (!fig) return;
   var vb = svg.viewBox && svg.viewBox.baseVal;
   var natural = vb && vb.width ? vb.width : svg.getBoundingClientRect().width;
-  if (natural > Math.max(fig.clientWidth * 1.7, 620)) fig.classList.add('wide');
-  else fig.classList.add('fits');
+  var avail = fig.clientWidth - 24;            // figure padding
+  if (natural > Math.max(avail * 1.7, 620)) {
+    fig.classList.add('wide');                 // scroll rather than shrink
+    return;
+  }
+  // Fill the column on a phone, and grow a little on a monitor without
+  // letting a small diagram turn into a poster.
+  svg.style.width = Math.min(Math.max(avail, natural), natural * 1.6) + 'px';
+  fig.classList.add('fits');
 });
 </script>
 </body>
