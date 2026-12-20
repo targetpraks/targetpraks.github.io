@@ -111,5 +111,45 @@ class StatusTests(unittest.TestCase):
         self.sleep.assert_not_called()
 
 
+class WithdrawalTests(unittest.TestCase):
+    def run_git(self, deleted_sha, message):
+        calls = []
+
+        def fake_run(command, **_kwargs):
+            calls.append(command)
+            result = mock.Mock()
+            if "--diff-filter=D" in command:
+                result.stdout = deleted_sha
+            else:
+                result.stdout = message
+            return result
+
+        patcher = mock.patch.object(checker.subprocess, "run", side_effect=fake_run)
+        self.addCleanup(patcher.stop)
+        patcher.start()
+        return calls
+
+    def test_marker_in_the_deletion_commit_is_an_approved_withdrawal(self):
+        calls = self.run_git("abc1234\n", "Remove a report\n\nALLOW-PAGE-DELETE: owner request\n")
+        self.assertEqual(checker.withdrawal_commit("page.html"), "abc1234")
+        self.assertEqual(calls[0][:2], ["git", "log"])
+        self.assertIn("page.html", calls[0])
+
+    def test_deletion_without_the_marker_is_not_exempt(self):
+        self.run_git("abc1234\n", "Remove a report\n")
+        self.assertIsNone(checker.withdrawal_commit("page.html"))
+
+    def test_a_name_never_deleted_is_not_exempt(self):
+        self.run_git("", "")
+        self.assertIsNone(checker.withdrawal_commit("page.html"))
+
+    def test_git_failure_is_not_treated_as_a_withdrawal(self):
+        patcher = mock.patch.object(checker.subprocess, "run",
+                                    side_effect=checker.subprocess.TimeoutExpired("git", 60))
+        self.addCleanup(patcher.stop)
+        patcher.start()
+        self.assertIsNone(checker.withdrawal_commit("page.html"))
+
+
 if __name__ == "__main__":
     unittest.main()

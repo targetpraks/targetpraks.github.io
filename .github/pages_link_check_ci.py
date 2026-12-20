@@ -31,6 +31,7 @@ WORKERS = 12
 TIMEOUT = 20
 MAX_ATTEMPTS = 3
 UA = "maio-pages-link-guard/1.0 (+github actions)"
+WITHDRAWAL = "ALLOW-PAGE-DELETE:"
 
 
 def ledger_rows():
@@ -102,16 +103,48 @@ def ever_published():
     return removed
 
 
+def withdrawal_commit(name):
+    """The commit that deleted *name*, when it carries the documented withdrawal marker.
+
+    The local guard (tools/pages_commit_guard.py) lets a published page go only with
+    `ALLOW-PAGE-DELETE: <reason>` in the commit message. The CI twin must honour the same
+    escape hatch, otherwise an approved withdrawal fails every later check forever.
+    """
+    try:
+        deleted = subprocess.run(
+            ["git", "log", "-1", "--diff-filter=D", "--format=%H", "--", name],
+            capture_output=True, text=True, timeout=60)
+        sha = next((line.strip() for line in (deleted.stdout or "").splitlines()
+                    if line.strip()), "")
+        if not sha:
+            return None
+        message = subprocess.run(
+            ["git", "show", "-s", "--format=%B", sha],
+            capture_output=True, text=True, timeout=60)
+        if WITHDRAWAL in (message.stdout or ""):
+            return sha
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return None
+
+
 def main():
-    dead, gone = [], []
+    dead, gone, withdrawn = [], [], []
     rows = ledger_rows()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as ex:
-        for (name, url), code in zip(rows, ex.map(lambda r: status(r[1]), rows)):
-            if code != 200:
-                dead.append((name, url, code))
     for name, sha in sorted(ever_published().items()):
         if not os.path.exists(name):
-            gone.append((name, sha))
+            if withdrawal_commit(name):
+                withdrawn.append(name)
+            else:
+                gone.append((name, sha))
+    withdrawn_names = set(withdrawn)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        for (name, url), code in zip(rows, ex.map(lambda r: status(r[1]), rows)):
+            if code != 200 and name not in withdrawn_names:
+                dead.append((name, url, code))
+    if withdrawn:
+        print("note: {} deliberately withdrawn page(s) are exempt: {}"
+              .format(len(withdrawn), ", ".join(withdrawn)))
     if dead:
         print("::error title=Published page is dead::{} of {} published URLs do not answer 200"
               .format(len(dead), len(rows)))
